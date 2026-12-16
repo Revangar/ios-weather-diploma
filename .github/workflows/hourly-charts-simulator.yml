@@ -63,12 +63,12 @@ jobs:
           else
             xcrun simctl ui "$UDID" appearance light
           fi
-          overrides=()
+          overrides=(CODE_SIGNING_ALLOWED=NO)
           if [[ "$CONFIGURATION" == Release ]]; then overrides+=(ENABLE_TESTABILITY=YES); fi
           xcodebuild -project WeatherDiploma.xcodeproj -scheme WeatherDiploma -configuration "$CONFIGURATION" \
             -destination "id=$UDID" -derivedDataPath "$RUNNER_TEMP/TestBuild" \
             -parallel-testing-enabled NO -resultBundlePath "$RUNNER_TEMP/WeatherTests.xcresult" \
-            CODE_SIGNING_ALLOWED=NO "${overrides[@]}" test > review-results/test.log 2>&1 || { tail -130 review-results/test.log; exit 1; }
+            "${overrides[@]}" test > review-results/test.log 2>&1 || { tail -130 review-results/test.log; exit 1; }
       - name: Export simulator screenshots and results
         if: always()
         shell: bash
