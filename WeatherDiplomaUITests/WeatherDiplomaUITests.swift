@@ -110,6 +110,59 @@ final class WeatherDiplomaUITests: XCTestCase {
         XCTAssertFalse(offline.buttons["onboarding-skip"].exists)
         screenshot("08-offline-cache")
     }
+    func testHourlyChartsDailySelectionUnitsAndOfflineCache() {
+        let app = launch("hourly-charts")
+        skip(app)
+        addCity(app, query: "Moscow", country: "Россия")
+        app.buttons["open-hours"].tap()
+        let hourly = app.tables["hourly-detail"]
+        XCTAssertTrue(hourly.waitForExistence(timeout: 5))
+        assertCharts(in: hourly, unit: "Цельсия")
+        screenshot("charts-01-hourly-celsius")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+
+        let weather = app.tables["weather-table"]
+        for _ in 0..<4 where !app.cells["day-0"].isHittable { weather.swipeUp() }
+        app.cells["day-0"].tap()
+        let daily = app.tables["daily-detail"]
+        XCTAssertTrue(daily.waitForExistence(timeout: 5))
+        assertCharts(in: daily, unit: "Цельсия")
+        let nextDay = app.buttons["select-day-1"]
+        XCTAssertTrue(nextDay.waitForExistence(timeout: 5))
+        nextDay.tap()
+        assertCharts(in: daily, unit: "Цельсия")
+        screenshot("charts-02-daily-next-day")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+
+        app.buttons["open-settings"].tap()
+        let temperature = app.segmentedControls["setting-temperature"]
+        XCTAssertTrue(temperature.waitForExistence(timeout: 5))
+        temperature.buttons["°F"].tap()
+        app.buttons["Установить"].tap()
+        app.buttons["open-hours"].tap()
+        XCTAssertTrue(hourly.waitForExistence(timeout: 5))
+        assertCharts(in: hourly, unit: "Фаренгейта")
+        screenshot("charts-03-hourly-fahrenheit")
+        app.terminate()
+
+        let offline = launch("hourly-charts", reset: false, offline: true)
+        let status = offline.staticTexts["weather-status"]
+        expectation(for: NSPredicate(format: "label CONTAINS 'Офлайн'"), evaluatedWith: status)
+        waitForExpectations(timeout: 10)
+        offline.buttons["open-hours"].tap()
+        let cachedHours = offline.tables["hourly-detail"]
+        XCTAssertTrue(cachedHours.waitForExistence(timeout: 5))
+        assertCharts(in: cachedHours, unit: "Фаренгейта")
+        screenshot("charts-04-offline-cache")
+    }
+    private func assertCharts(in table: XCUIElement, unit: String,
+                              file: StaticString = #filePath, line: UInt = #line) {
+        let temperature = table.descendants(matching: .any)["hourly-temperature-chart"].firstMatch
+        let precipitation = table.descendants(matching: .any)["hourly-precipitation-chart"].firstMatch
+        XCTAssertTrue(temperature.waitForExistence(timeout: 5), file: file, line: line)
+        XCTAssertTrue(temperature.label.contains(unit), file: file, line: line)
+        XCTAssertTrue(precipitation.waitForExistence(timeout: 5), file: file, line: line)
+    }
     func testNonexistentDuplicateAndOfflineWithoutCache() {
         let app = launch("errors")
         skip(app)

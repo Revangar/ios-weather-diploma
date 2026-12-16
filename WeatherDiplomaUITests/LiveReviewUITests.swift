@@ -53,6 +53,9 @@ final class LiveReviewUITests: XCTestCase {
         capture("04-moscow")
         app.buttons["open-hours"].tap()
         XCTAssertTrue(app.tables["hourly-detail"].waitForExistence(timeout: 8))
+        let hours = app.tables["hourly-detail"]
+        XCTAssertTrue(hours.descendants(matching: .any)["hourly-temperature-chart"].firstMatch.waitForExistence(timeout: 8))
+        XCTAssertTrue(hours.descendants(matching: .any)["hourly-precipitation-chart"].firstMatch.waitForExistence(timeout: 8))
         capture("05-hours")
         app.navigationBars.buttons.element(boundBy: 0).tap()
         let weather = app.tables["weather-table"]
@@ -60,6 +63,9 @@ final class LiveReviewUITests: XCTestCase {
         app.cells["day-0"].tap()
         XCTAssertTrue(app.tables["daily-detail"].waitForExistence(timeout: 8))
         app.buttons["select-day-1"].tap()
+        let detail = app.tables["daily-detail"]
+        XCTAssertTrue(detail.descendants(matching: .any)["hourly-temperature-chart"].firstMatch.waitForExistence(timeout: 8))
+        XCTAssertTrue(detail.descendants(matching: .any)["hourly-precipitation-chart"].firstMatch.waitForExistence(timeout: 8))
         capture("06-daily")
         app.navigationBars.buttons.element(boundBy: 0).tap()
         for _ in 0..<8 where !app.cells["day-6"].isHittable { weather.swipeUp() }
