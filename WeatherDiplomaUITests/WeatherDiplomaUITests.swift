@@ -1,6 +1,30 @@
 import XCTest
 
 @MainActor
+func visibleWeatherRowPoint(_ id: String, in table: XCUIElement,
+                            maxSwipes: Int) -> XCUICoordinate? {
+    guard table.waitForExistence(timeout: 5) else { return nil }
+    let row = table.cells[id].firstMatch
+    for attempt in 0...maxSwipes {
+        if row.exists {
+            let viewport = table.frame
+            let frame = row.frame
+            let point = CGPoint(x: frame.midX, y: frame.midY)
+            if viewport.width > 0, viewport.height > 0,
+               frame.width > 0, frame.height > 0,
+               viewport.insetBy(dx: 2, dy: 8).contains(point) {
+                return table.coordinate(withNormalizedOffset: .zero).withOffset(
+                    CGVector(dx: point.x - viewport.minX, dy: point.y - viewport.minY)
+                )
+            }
+        }
+        if attempt < maxSwipes { table.swipeUp() }
+    }
+    return nil
+}
+
+
+@MainActor
 final class WeatherDiplomaUITests: XCTestCase {
     func testOrdinaryStartupAndRelaunch() throws {
         try XCTSkipUnless(ProcessInfo.processInfo.environment["WEATHER_REVIEW_NORMAL_STARTUP"] == "1",
@@ -109,6 +133,74 @@ final class WeatherDiplomaUITests: XCTestCase {
         XCTAssertTrue(offline.staticTexts["current-temperature"].label.contains("°F"))
         XCTAssertFalse(offline.buttons["onboarding-skip"].exists)
         screenshot("08-offline-cache")
+    }
+    func testHourlyChartsDailySelectionUnitsAndOfflineCache() {
+        XCUIDevice.shared.orientation = .portrait
+        defer { XCUIDevice.shared.orientation = .portrait }
+        let app = launch("hourly-charts")
+        skip(app)
+        addCity(app, query: "Moscow", country: "Россия")
+        app.buttons["open-hours"].tap()
+        let hourly = app.tables["hourly-detail"]
+        XCTAssertTrue(hourly.waitForExistence(timeout: 5))
+        assertCharts(in: hourly, unit: "Цельсия")
+        screenshot("charts-01-hourly-celsius")
+        XCUIDevice.shared.orientation = .landscapeLeft
+        waitForOrientation(app, landscape: true)
+        assertCharts(in: hourly, unit: "Цельсия")
+        let landscapeTemperature = hourly.descendants(matching: .any)["hourly-temperature-chart"].firstMatch
+        for _ in 0..<4 where !hourly.frame.intersects(landscapeTemperature.frame) { hourly.swipeUp() }
+        XCTAssertFalse(hourly.frame.intersection(landscapeTemperature.frame).isEmpty,
+                       "The temperature chart must be visible in landscape")
+        screenshot("charts-01b-hourly-landscape")
+        XCUIDevice.shared.orientation = .portrait
+        waitForOrientation(app, landscape: false)
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+
+        let weather = app.tables["weather-table"].firstMatch
+        guard let dayRow = visibleWeatherRowPoint("day-0", in: weather, maxSwipes: 8) else {
+            XCTFail("First forecast day must scroll into the weather table viewport")
+            return
+        }
+        dayRow.tap()
+        let daily = app.tables["daily-detail"]
+        XCTAssertTrue(daily.waitForExistence(timeout: 5))
+        assertCharts(in: daily, unit: "Цельсия")
+        let nextDay = app.buttons["select-day-1"]
+        XCTAssertTrue(nextDay.waitForExistence(timeout: 5))
+        nextDay.tap()
+        assertCharts(in: daily, unit: "Цельсия")
+        screenshot("charts-02-daily-next-day")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+
+        app.buttons["open-settings"].tap()
+        let temperature = app.segmentedControls["setting-temperature"]
+        XCTAssertTrue(temperature.waitForExistence(timeout: 5))
+        temperature.buttons["°F"].tap()
+        app.buttons["Установить"].tap()
+        app.buttons["open-hours"].tap()
+        XCTAssertTrue(hourly.waitForExistence(timeout: 5))
+        assertCharts(in: hourly, unit: "Фаренгейта")
+        screenshot("charts-03-hourly-fahrenheit")
+        app.terminate()
+
+        let offline = launch("hourly-charts", reset: false, offline: true)
+        let status = offline.staticTexts["weather-status"]
+        expectation(for: NSPredicate(format: "label CONTAINS 'Офлайн'"), evaluatedWith: status)
+        waitForExpectations(timeout: 10)
+        offline.buttons["open-hours"].tap()
+        let cachedHours = offline.tables["hourly-detail"]
+        XCTAssertTrue(cachedHours.waitForExistence(timeout: 5))
+        assertCharts(in: cachedHours, unit: "Фаренгейта")
+        screenshot("charts-04-offline-cache")
+    }
+    private func assertCharts(in table: XCUIElement, unit: String,
+                              file: StaticString = #filePath, line: UInt = #line) {
+        let temperature = table.descendants(matching: .any)["hourly-temperature-chart"].firstMatch
+        let precipitation = table.descendants(matching: .any)["hourly-precipitation-chart"].firstMatch
+        XCTAssertTrue(temperature.waitForExistence(timeout: 5), file: file, line: line)
+        XCTAssertTrue(temperature.label.contains(unit), file: file, line: line)
+        XCTAssertTrue(precipitation.waitForExistence(timeout: 5), file: file, line: line)
     }
     func testNonexistentDuplicateAndOfflineWithoutCache() {
         let app = launch("errors")
@@ -221,8 +313,9 @@ final class WeatherDiplomaUITests: XCTestCase {
         let hourly = app.tables["hourly-detail"]
         XCTAssertTrue(hourly.waitForExistence(timeout: 5))
         screenshot("17-large-text-hours")
-        for _ in 0..<35 where !app.cells["detail-hour-23"].isHittable { hourly.swipeUp() }
-        XCTAssertTrue(app.cells["detail-hour-23"].isHittable, "All 24 hours remain reachable with large text")
+        XCTAssertNotNil(visibleWeatherRowPoint("detail-hour-23", in: hourly.firstMatch, maxSwipes: 35),
+                        "The last of the 24 hours must be visible in the table at large text")
+        screenshot("17b-large-text-last-hour")
         app.navigationBars.buttons.element(boundBy: 0).tap()
         for _ in 0..<12 where !app.cells["day-6"].isHittable { weather.swipeUp() }
         app.cells["day-6"].tap()

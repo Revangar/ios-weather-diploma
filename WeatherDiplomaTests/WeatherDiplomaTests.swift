@@ -229,6 +229,79 @@ final class WeatherDiplomaTests: XCTestCase {
         XCTAssertNil(cached, "A late network response must not recreate deleted forecast records")
         XCTAssertTrue(cities.isEmpty)
     }
+    func testHourlyChartsUseRealValuesAndRespectUnits() {
+        let first = Date(timeIntervalSince1970: 1_800_000_000)
+        let second = first.addingTimeInterval(3600)
+        let known = HourWeather(
+            time: first,
+            temperature: 10,
+            feelsLike: nil,
+            humidity: nil,
+            precipitation: nil,
+            probability: 75,
+            wind: nil,
+            direction: nil,
+            cloud: nil,
+            code: nil,
+            isDay: true
+        )
+        let missing = HourWeather(
+            time: second,
+            temperature: nil,
+            feelsLike: nil,
+            humidity: nil,
+            precipitation: nil,
+            probability: nil,
+            wind: nil,
+            direction: nil,
+            cloud: nil,
+            code: nil,
+            isDay: false
+        )
+
+        let celsius = HourlyChartDataset(
+            hours: [known, missing],
+            settings: WeatherSettings()
+        )
+        XCTAssertEqual(celsius.temperatures.count, 1)
+        XCTAssertEqual(celsius.temperatures.first?.time, first)
+        XCTAssertEqual(celsius.temperatures.first?.value, 10)
+        XCTAssertEqual(celsius.precipitationChance.count, 1)
+        XCTAssertEqual(celsius.precipitationChance.first?.value, 75)
+
+        let fahrenheit = HourlyChartDataset(
+            hours: [known, missing],
+            settings: WeatherSettings(fahrenheit: true)
+        )
+        XCTAssertEqual(fahrenheit.temperatures.count, 1)
+        XCTAssertEqual(fahrenheit.temperatures[0].value, 50, accuracy: 0.001)
+        // Missing values stay missing instead of turning into fabricated zeros.
+        XCTAssertEqual(fahrenheit.precipitationChance.count, 1)
+    }
+
+    func testRepeatedDayChangesKeepOnlyOneChartHost() throws {
+        let detail = ForecastDetailViewController(city: moscow, forecast: try forecast(), settings: .init(), day: 0)
+        detail.loadViewIfNeeded()
+        func dayButton(_ id: String, in view: UIView) -> UIButton? {
+            if let button = view as? UIButton, button.accessibilityIdentifier == id { return button }
+            for child in view.subviews {
+                if let button = dayButton(id, in: child) { return button }
+            }
+            return nil
+        }
+        for index in [1, 0, 1, 0] {
+            XCTAssertEqual(detail.children.count, 1)
+            let previous = try XCTUnwrap(detail.children.first)
+            let header = try XCTUnwrap(detail.tableView.tableHeaderView)
+            let button = try XCTUnwrap(dayButton("select-day-\(index)", in: header))
+            button.sendActions(for: .primaryActionTriggered)
+            XCTAssertEqual(detail.children.count, 1)
+            XCTAssertTrue(detail.children.first !== previous)
+            XCTAssertNil(previous.parent)
+            XCTAssertNil(previous.viewIfLoaded?.superview)
+        }
+    }
+
     func testForecastNavigationControllersAreReleased() async throws {
         let value = try forecast()
         weak var weakDetail: ForecastDetailViewController?

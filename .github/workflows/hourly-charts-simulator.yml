@@ -1,0 +1,96 @@
+name: Hourly charts simulator
+on:
+  push:
+    branches: [feature/hourly-charts]
+permissions:
+  contents: read
+jobs:
+  simulator:
+    runs-on: xcode-27
+    timeout-minutes: 32
+    strategy:
+      fail-fast: false
+      matrix:
+        family: [iPhone, iPad]
+        configuration: [Debug, Release]
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+      FAMILY: ${{ matrix.family }}
+      CONFIGURATION: ${{ matrix.configuration }}
+    steps:
+      - name: Fetch exact public source revision
+        shell: bash
+        run: |
+          set -euo pipefail
+          git init -q
+          git fetch --no-tags --depth=1 https://github.com/Revangar/ios-weather-diploma.git "$GITHUB_SHA"
+          git checkout --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      - name: Select iOS 27.2 simulator
+        id: simulator
+        shell: bash
+        run: |
+          set -euo pipefail
+          xcodebuild -version
+          xcrun simctl list devices available -j | python3 -c '
+          import json, os, sys
+          devices = json.load(sys.stdin)["devices"]["com.apple.CoreSimulator.SimRuntime.iOS-27-2"]
+          device = next(x for x in devices if x.get("isAvailable") and x["name"].startswith(os.environ["FAMILY"]))
+          print(device["name"])
+          with open(os.environ["GITHUB_OUTPUT"], "a") as out:
+              print("udid=" + device["udid"], file=out)
+          '
+      - name: Build unmodified app configuration
+        shell: bash
+        env:
+          UDID: ${{ steps.simulator.outputs.udid }}
+        run: |
+          set -euo pipefail
+          mkdir -p review-results
+          xcodebuild -project WeatherDiploma.xcodeproj -scheme WeatherDiploma -configuration "$CONFIGURATION" \
+            -destination "id=$UDID" -derivedDataPath "$RUNNER_TEMP/AppBuild" \
+            CODE_SIGNING_ALLOWED=NO build > review-results/build.log 2>&1 || { tail -100 review-results/build.log; exit 1; }
+      - name: Run unit and UI tests
+        shell: bash
+        env:
+          UDID: ${{ steps.simulator.outputs.udid }}
+        run: |
+          set -euo pipefail
+          xcrun simctl boot "$UDID"
+          xcrun simctl bootstatus "$UDID" -b
+          # Fixed test coordinates for the review-owned simulator, not device/user location.
+          xcrun simctl location "$UDID" set "55.7558,37.6173"
+          if [[ "$CONFIGURATION" == Release ]]; then
+            xcrun simctl ui "$UDID" appearance dark
+          else
+            xcrun simctl ui "$UDID" appearance light
+          fi
+          overrides=(CODE_SIGNING_ALLOWED=NO)
+          if [[ "$CONFIGURATION" == Release ]]; then
+            # Fixtures are intentionally excluded from Release by AppDelegate and DebugNetwork.
+            # Exercise the genuine application path instead of enabling DEBUG code.
+            export TEST_RUNNER_WEATHER_RUN_LIVE_REVIEW=1
+            overrides+=(ENABLE_TESTABILITY=YES
+              -only-testing:WeatherDiplomaTests
+              -only-testing:WeatherDiplomaUITests/LiveReviewUITests/testLiveUserJourney)
+          fi
+          xcodebuild -project WeatherDiploma.xcodeproj -scheme WeatherDiploma -configuration "$CONFIGURATION" \
+            -destination "id=$UDID" -derivedDataPath "$RUNNER_TEMP/TestBuild" \
+            -parallel-testing-enabled NO -resultBundlePath "$RUNNER_TEMP/WeatherTests.xcresult" \
+            "${overrides[@]}" test > review-results/test.log 2>&1 || { tail -130 review-results/test.log; exit 1; }
+      - name: Export simulator screenshots and results
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p review-results
+          if [[ -d "$RUNNER_TEMP/WeatherTests.xcresult" ]]; then
+            xcrun xcresulttool get test-results summary --path "$RUNNER_TEMP/WeatherTests.xcresult" > review-results/summary.json || true
+            xcrun xcresulttool export attachments --path "$RUNNER_TEMP/WeatherTests.xcresult" --output-path review-results/attachments || true
+          fi
+      - name: Upload diagnostics
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: weather-charts-${{ matrix.family }}-${{ matrix.configuration }}
+          path: review-results/
+          retention-days: 7
