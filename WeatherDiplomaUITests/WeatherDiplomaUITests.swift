@@ -1,6 +1,30 @@
 import XCTest
 
 @MainActor
+func visibleWeatherRowPoint(_ id: String, in table: XCUIElement,
+                            maxSwipes: Int) -> XCUICoordinate? {
+    guard table.waitForExistence(timeout: 5) else { return nil }
+    let row = table.cells[id].firstMatch
+    for attempt in 0...maxSwipes {
+        if row.exists {
+            let viewport = table.frame
+            let frame = row.frame
+            let point = CGPoint(x: frame.midX, y: frame.midY)
+            if viewport.width > 0, viewport.height > 0,
+               frame.width > 0, frame.height > 0,
+               viewport.insetBy(dx: 2, dy: 8).contains(point) {
+                return table.coordinate(withNormalizedOffset: .zero).withOffset(
+                    CGVector(dx: point.x - viewport.minX, dy: point.y - viewport.minY)
+                )
+            }
+        }
+        if attempt < maxSwipes { table.swipeUp() }
+    }
+    return nil
+}
+
+
+@MainActor
 final class WeatherDiplomaUITests: XCTestCase {
     func testOrdinaryStartupAndRelaunch() throws {
         try XCTSkipUnless(ProcessInfo.processInfo.environment["WEATHER_REVIEW_NORMAL_STARTUP"] == "1",
@@ -121,9 +145,12 @@ final class WeatherDiplomaUITests: XCTestCase {
         screenshot("charts-01-hourly-celsius")
         app.navigationBars.buttons.element(boundBy: 0).tap()
 
-        let weather = app.tables["weather-table"]
-        for _ in 0..<4 where !app.cells["day-0"].isHittable { weather.swipeUp() }
-        app.cells["day-0"].tap()
+        let weather = app.tables["weather-table"].firstMatch
+        guard let dayRow = visibleWeatherRowPoint("day-0", in: weather, maxSwipes: 8) else {
+            XCTFail("First forecast day must scroll into the weather table viewport")
+            return
+        }
+        dayRow.tap()
         let daily = app.tables["daily-detail"]
         XCTAssertTrue(daily.waitForExistence(timeout: 5))
         assertCharts(in: daily, unit: "Цельсия")

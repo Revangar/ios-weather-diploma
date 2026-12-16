@@ -58,9 +58,12 @@ final class LiveReviewUITests: XCTestCase {
         XCTAssertTrue(hours.descendants(matching: .any)["hourly-precipitation-chart"].firstMatch.waitForExistence(timeout: 8))
         capture("05-hours")
         app.navigationBars.buttons.element(boundBy: 0).tap()
-        let weather = app.tables["weather-table"]
-        for _ in 0..<6 where !app.cells["day-0"].isHittable { weather.swipeUp() }
-        app.cells["day-0"].tap()
+        let weather = app.tables["weather-table"].firstMatch
+        guard let dayRow = visibleWeatherRowPoint("day-0", in: weather, maxSwipes: 8) else {
+            XCTFail("First forecast day must scroll into the weather table viewport")
+            return
+        }
+        dayRow.tap()
         XCTAssertTrue(app.tables["daily-detail"].waitForExistence(timeout: 8))
         app.buttons["select-day-1"].tap()
         let detail = app.tables["daily-detail"]
