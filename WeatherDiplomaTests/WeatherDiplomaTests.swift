@@ -279,6 +279,29 @@ final class WeatherDiplomaTests: XCTestCase {
         XCTAssertEqual(fahrenheit.precipitationChance.count, 1)
     }
 
+    func testRepeatedDayChangesKeepOnlyOneChartHost() throws {
+        let detail = ForecastDetailViewController(city: moscow, forecast: try forecast(), settings: .init(), day: 0)
+        detail.loadViewIfNeeded()
+        func dayButton(_ id: String, in view: UIView) -> UIButton? {
+            if let button = view as? UIButton, button.accessibilityIdentifier == id { return button }
+            for child in view.subviews {
+                if let button = dayButton(id, in: child) { return button }
+            }
+            return nil
+        }
+        for index in [1, 0, 1, 0] {
+            XCTAssertEqual(detail.children.count, 1)
+            let previous = try XCTUnwrap(detail.children.first)
+            let header = try XCTUnwrap(detail.tableView.tableHeaderView)
+            let button = try XCTUnwrap(dayButton("select-day-\(index)", in: header))
+            button.sendActions(for: .primaryActionTriggered)
+            XCTAssertEqual(detail.children.count, 1)
+            XCTAssertTrue(detail.children.first !== previous)
+            XCTAssertNil(previous.parent)
+            XCTAssertNil(previous.viewIfLoaded?.superview)
+        }
+    }
+
     func testForecastNavigationControllersAreReleased() async throws {
         let value = try forecast()
         weak var weakDetail: ForecastDetailViewController?

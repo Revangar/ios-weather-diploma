@@ -135,6 +135,8 @@ final class WeatherDiplomaUITests: XCTestCase {
         screenshot("08-offline-cache")
     }
     func testHourlyChartsDailySelectionUnitsAndOfflineCache() {
+        XCUIDevice.shared.orientation = .portrait
+        defer { XCUIDevice.shared.orientation = .portrait }
         let app = launch("hourly-charts")
         skip(app)
         addCity(app, query: "Moscow", country: "Россия")
@@ -143,6 +145,16 @@ final class WeatherDiplomaUITests: XCTestCase {
         XCTAssertTrue(hourly.waitForExistence(timeout: 5))
         assertCharts(in: hourly, unit: "Цельсия")
         screenshot("charts-01-hourly-celsius")
+        XCUIDevice.shared.orientation = .landscapeLeft
+        waitForOrientation(app, landscape: true)
+        assertCharts(in: hourly, unit: "Цельсия")
+        let landscapeTemperature = hourly.descendants(matching: .any)["hourly-temperature-chart"].firstMatch
+        for _ in 0..<4 where !hourly.frame.intersects(landscapeTemperature.frame) { hourly.swipeUp() }
+        XCTAssertFalse(hourly.frame.intersection(landscapeTemperature.frame).isEmpty,
+                       "The temperature chart must be visible in landscape")
+        screenshot("charts-01b-hourly-landscape")
+        XCUIDevice.shared.orientation = .portrait
+        waitForOrientation(app, landscape: false)
         app.navigationBars.buttons.element(boundBy: 0).tap()
 
         let weather = app.tables["weather-table"].firstMatch
@@ -301,8 +313,9 @@ final class WeatherDiplomaUITests: XCTestCase {
         let hourly = app.tables["hourly-detail"]
         XCTAssertTrue(hourly.waitForExistence(timeout: 5))
         screenshot("17-large-text-hours")
-        for _ in 0..<35 where !app.cells["detail-hour-23"].isHittable { hourly.swipeUp() }
-        XCTAssertTrue(app.cells["detail-hour-23"].isHittable, "All 24 hours remain reachable with large text")
+        XCTAssertNotNil(visibleWeatherRowPoint("detail-hour-23", in: hourly.firstMatch, maxSwipes: 35),
+                        "The last of the 24 hours must be visible in the table at large text")
+        screenshot("17b-large-text-last-hour")
         app.navigationBars.buttons.element(boundBy: 0).tap()
         for _ in 0..<12 where !app.cells["day-6"].isHittable { weather.swipeUp() }
         app.cells["day-6"].tap()
