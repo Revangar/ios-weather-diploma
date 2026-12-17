@@ -70,7 +70,7 @@ final class LocationService: NSObject, @preconcurrency CLLocationManagerDelegate
     private func city(_ location: CLLocation, placemark: CLPlacemark? = nil) -> City {
         let coordinate = location.coordinate
         return City(id: String(format: "geo:%.3f:%.3f", coordinate.latitude, coordinate.longitude),
-                    name: placemark?.locality ?? "Текущее местоположение", country: placemark?.country ?? "",
+                    name: placemark?.locality ?? L10n.tr("Текущее местоположение"), country: placemark?.country ?? "",
                     region: placemark?.administrativeArea ?? "", latitude: coordinate.latitude,
                     longitude: coordinate.longitude, timezone: placemark?.timeZone?.identifier ?? "GMT")
     }

@@ -88,8 +88,8 @@ enum WeatherError: LocalizedError, Equatable {
         if let error = error as? URLError {
             switch error.code {
             case .notConnectedToInternet, .networkConnectionLost, .cannotConnectToHost, .cannotFindHost, .dnsLookupFailed:
-                return "Офлайн: нет связи с погодным сервисом. Повторите обновление позже."
-            case .timedOut: return "Время ожидания ответа истекло. Повторите запрос."
+                return L10n.tr("Офлайн: нет связи с погодным сервисом. Повторите обновление позже.")
+            case .timedOut: return L10n.tr("Время ожидания ответа истекло. Повторите запрос.")
             default: break
             }
         }
@@ -98,30 +98,30 @@ enum WeatherError: LocalizedError, Equatable {
     case invalidData, http(Int), emptySearch, invalidQuery, storage(String)
     var errorDescription: String? {
         switch self {
-        case .invalidData: "Сервис прислал неполные данные. Попробуйте обновить позже."
-        case .http(let status): "Сервис временно недоступен (HTTP \(status)). Повторите запрос."
-        case .emptySearch: "Город не найден. Проверьте название или укажите страну."
-        case .invalidQuery: "Введите не менее двух букв названия города."
-        case .storage(let message): "Не удалось сохранить данные: \(message)"
+        case .invalidData: L10n.tr("Сервис прислал неполные данные. Попробуйте обновить позже.")
+        case .http(let status): L10n.format("Сервис временно недоступен (HTTP %d). Повторите запрос.", status)
+        case .emptySearch: L10n.tr("Город не найден. Проверьте название или укажите страну.")
+        case .invalidQuery: L10n.tr("Введите не менее двух букв названия города.")
+        case .storage(let message): L10n.format("Не удалось сохранить данные: %@", message)
         }
     }
 }
 
 enum WeatherCode {
     static func description(_ code: Int?) -> String {
-        guard let code else { return "Нет данных о состоянии" }
+        guard let code else { return L10n.tr("Нет данных о состоянии") }
         return switch code {
-        case 0: "Ясно"
-        case 1: "Преимущественно ясно"
-        case 2: "Переменная облачность"
-        case 3: "Пасмурно"
-        case 45, 48: "Туман"
-        case 51...57: "Морось"
-        case 61...67: "Дождь"
-        case 71...77, 85, 86: "Снег"
-        case 80...82: "Ливни"
-        case 95...99: "Гроза"
-        default: "Нет данных о состоянии"
+        case 0: L10n.tr("Ясно")
+        case 1: L10n.tr("Преимущественно ясно")
+        case 2: L10n.tr("Переменная облачность")
+        case 3: L10n.tr("Пасмурно")
+        case 45, 48: L10n.tr("Туман")
+        case 51...57: L10n.tr("Морось")
+        case 61...67: L10n.tr("Дождь")
+        case 71...77, 85, 86: L10n.tr("Снег")
+        case 80...82: L10n.tr("Ливни")
+        case 95...99: L10n.tr("Гроза")
+        default: L10n.tr("Нет данных о состоянии")
         }
     }
     static func symbol(_ code: Int?, isDay: Bool = true) -> String {
@@ -158,7 +158,7 @@ struct WeatherSettings: Sendable, Equatable {
     }
     func wind(_ value: Double?) -> String {
         guard let value else { return "—" }
-        return String(format: "%.1f %@", miles ? value * 2.236936 : value, miles ? "миль/ч" : "м/с")
+        return L10n.format("%.1f %@", miles ? value * 2.236936 : value, miles ? L10n.tr("миль/ч") : L10n.tr("м/с"))
     }
     func time(_ date: Date, zone: String) -> String {
         WeatherFormat.date(date, zone: zone, format: twelveHour ? "h:mm a" : "HH:mm")
@@ -168,22 +168,22 @@ struct WeatherSettings: Sendable, Equatable {
 enum WeatherFormat {
     static func date(_ date: Date, zone: String, format: String) -> String {
         let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "ru_RU")
+        formatter.locale = Locale(identifier: Bundle.main.preferredLocalizations.first ?? "ru")
         formatter.timeZone = TimeZone(identifier: zone) ?? .gmt
         formatter.dateFormat = format
         return formatter.string(from: date)
     }
     static func number(_ value: Double?, suffix: String) -> String {
         guard let value else { return "—" }
-        return String(format: "%.0f%@", value, suffix)
+        return L10n.format("%.0f%@", value, suffix)
     }
     static func rain(_ value: Double?) -> String {
         guard let value else { return "—" }
-        return String(format: "%.1f мм", value)
+        return L10n.format("%.1f мм", value)
     }
     static func duration(_ seconds: Double?) -> String {
         guard let seconds else { return "—" }
         let minutes = Int(seconds / 60)
-        return "\(minutes / 60) ч \(minutes % 60) мин"
+        return L10n.format("%@ ч %@ мин", String(minutes / 60), String(minutes % 60))
     }
 }

@@ -20,7 +20,7 @@ final class ForecastDetailViewController: UITableViewController {
         selectedDay = day ?? 0
         selectedHour = hour
         super.init(style: .insetGrouped)
-        title = dailyMode ? "Дневная погода" : "Прогноз на 24 часа"
+        title = dailyMode ? L10n.tr("Дневная погода") : L10n.tr("Прогноз на 24 часа")
     }
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
     override func viewDidLoad() {
@@ -58,7 +58,7 @@ final class ForecastDetailViewController: UITableViewController {
     }
     private func renderHeader() {
         let title = label(city.name, style: .title2)
-        let zone = label("\(forecast.timezone) · \(WeatherFormat.date(forecast.fetchedAt, zone: forecast.timezone, format: "dd.MM HH:mm"))", style: .caption1, color: .secondaryLabel)
+        let zone = label("\(forecast.timezone) · \(WeatherFormat.date(forecast.fetchedAt, zone: forecast.timezone, format: L10n.tr("dd.MM HH:mm")))", style: .caption1, color: .secondaryLabel)
         let column = stack([title, zone])
         if dailyMode {
             let scroll = UIScrollView()
@@ -78,7 +78,7 @@ final class ForecastDetailViewController: UITableViewController {
             ])
             for (index, day) in forecast.days.enumerated() {
                 var config = index == selectedDay ? UIButton.Configuration.filled() : .tinted()
-                config.title = WeatherFormat.date(day.time, zone: forecast.timezone, format: "dd.MM EEE")
+                config.title = WeatherFormat.date(day.time, zone: forecast.timezone, format: L10n.tr("dd.MM EEE"))
                 config.baseBackgroundColor = Palette.blue
                 config.baseForegroundColor = index == selectedDay ? .white : Palette.accent
                 let button = UIButton(configuration: config, primaryAction: UIAction { [weak self] _ in
@@ -125,25 +125,25 @@ final class ForecastDetailViewController: UITableViewController {
                 // A representative real forecast hour, never a fabricated day/night aggregate.
                 let group = hours.filter { $0.isDay == daytime }
                 let hour = group.min { abs(localHour($0.time) - (daytime ? 14 : 2)) < abs(localHour($1.time) - (daytime ? 14 : 2)) }
-                config.text = daytime ? "День · почасовой прогноз" : "Ночь · почасовой прогноз"
+                config.text = daytime ? L10n.tr("День · почасовой прогноз") : L10n.tr("Ночь · почасовой прогноз")
                 if let hour {
-                    config.secondaryText = "\(settings.time(hour.time, zone: forecast.timezone)) · \(settings.temperature(hour.temperature)) · \(WeatherCode.description(hour.code))\nПо ощущению \(settings.temperature(hour.feelsLike))\nВетер \(settings.wind(hour.wind))\nВероятность осадков \(WeatherFormat.number(hour.probability, suffix: "%"))\nОблачность \(WeatherFormat.number(hour.cloud, suffix: "%"))"
+                    config.secondaryText = L10n.format("%@ · %@ · %@\nПо ощущению %@\nВетер %@\nВероятность осадков %@\nОблачность %@", settings.time(hour.time, zone: forecast.timezone), settings.temperature(hour.temperature), WeatherCode.description(hour.code), settings.temperature(hour.feelsLike), settings.wind(hour.wind), WeatherFormat.number(hour.probability, suffix: "%"), WeatherFormat.number(hour.cloud, suffix: "%"))
                     config.image = UIImage(systemName: WeatherCode.symbol(hour.code, isDay: hour.isDay))
                 } else {
-                    config.secondaryText = "В этом дне нет часов с таким освещением (полярный день/ночь)."
+                    config.secondaryText = L10n.tr("В этом дне нет часов с таким освещением (полярный день/ночь).")
                 }
             } else {
-                config.text = "Солнце · \(WeatherFormat.duration(day.daylight))"
+                config.text = L10n.format("Солнце · %@", WeatherFormat.duration(day.daylight))
                 let rise = day.sunrise.map { settings.time($0, zone: forecast.timezone) } ?? "—"
                 let set = day.sunset.map { settings.time($0, zone: forecast.timezone) } ?? "—"
-                config.secondaryText = "Восход \(rise) · Закат \(set)\nУФ-индекс, максимум \(WeatherFormat.number(day.uv, suffix: ""))\nОсадки за день \(WeatherFormat.rain(day.precipitation))\nМаксимальный ветер \(settings.wind(day.wind))"
+                config.secondaryText = L10n.format("Восход %@ · Закат %@\nУФ-индекс, максимум %@\nОсадки за день %@\nМаксимальный ветер %@", rise, set, WeatherFormat.number(day.uv, suffix: ""), WeatherFormat.rain(day.precipitation), settings.wind(day.wind))
                 config.image = UIImage(systemName: "sun.max.fill")
             }
         } else {
             let index = indexPath.row - (dailyMode ? 3 : 0)
             let hour = hours[index]
-            config.text = "\(WeatherFormat.date(hour.time, zone: forecast.timezone, format: "EEE, dd.MM")) · \(settings.time(hour.time, zone: forecast.timezone)) · \(settings.temperature(hour.temperature))"
-            config.secondaryText = "\(WeatherCode.description(hour.code)) · по ощущению \(settings.temperature(hour.feelsLike))\nВетер \(settings.wind(hour.wind)) · \(WeatherFormat.number(hour.direction, suffix: "°"))\nОсадки \(WeatherFormat.rain(hour.precipitation)) · вероятность \(WeatherFormat.number(hour.probability, suffix: "%"))\nВлажность \(WeatherFormat.number(hour.humidity, suffix: "%")) · облачность \(WeatherFormat.number(hour.cloud, suffix: "%"))"
+            config.text = "\(WeatherFormat.date(hour.time, zone: forecast.timezone, format: L10n.tr("EEE, dd.MM"))) · \(settings.time(hour.time, zone: forecast.timezone)) · \(settings.temperature(hour.temperature))"
+            config.secondaryText = L10n.format("%@ · по ощущению %@\nВетер %@ · %@\nОсадки %@ · вероятность %@\nВлажность %@ · облачность %@", WeatherCode.description(hour.code), settings.temperature(hour.feelsLike), settings.wind(hour.wind), WeatherFormat.number(hour.direction, suffix: "°"), WeatherFormat.rain(hour.precipitation), WeatherFormat.number(hour.probability, suffix: "%"), WeatherFormat.number(hour.humidity, suffix: "%"), WeatherFormat.number(hour.cloud, suffix: "%"))
             config.image = UIImage(systemName: WeatherCode.symbol(hour.code, isDay: hour.isDay))
             cell.backgroundColor = index == selectedHour ? Palette.blue.withAlphaComponent(0.18) : Palette.card
             cell.accessibilityIdentifier = "detail-hour-\(index)"

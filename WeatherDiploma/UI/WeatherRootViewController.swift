@@ -25,18 +25,18 @@ final class WeatherRootViewController: UIViewController, UIPageViewControllerDat
     override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = .systemBackground
-        title = "Погода"
+        title = L10n.tr("Погода")
         #if DEBUG
         if ProcessInfo.processInfo.arguments.contains("--fixture-network") {
-            navigationItem.prompt = "Тестовые данные · UI-проверка"
+            navigationItem.prompt = L10n.tr("Тестовые данные · UI-проверка")
         }
         #endif
         let settings = UIBarButtonItem(image: UIImage(systemName: "line.3.horizontal"), primaryAction: UIAction { [weak self] _ in self?.showSettings() })
-        settings.accessibilityLabel = "Настройки"
+        settings.accessibilityLabel = L10n.tr("Настройки")
         settings.accessibilityIdentifier = "open-settings"
         navigationItem.leftBarButtonItem = settings
         addButton = UIBarButtonItem(image: UIImage(systemName: "plus.circle"), primaryAction: UIAction { [weak self] _ in self?.promptCity() })
-        addButton.accessibilityLabel = "Добавить город"
+        addButton.accessibilityLabel = L10n.tr("Добавить город")
         addButton.accessibilityIdentifier = "add-city"
         navigationItem.rightBarButtonItem = addButton
         dots.currentPageIndicatorTintColor = Palette.accent
@@ -72,11 +72,11 @@ final class WeatherRootViewController: UIViewController, UIPageViewControllerDat
             empty.topAnchor.constraint(equalTo: heading.bottomAnchor), empty.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor),
             empty.leadingAnchor.constraint(equalTo: pager.view.leadingAnchor), empty.trailingAnchor.constraint(equalTo: pager.view.trailingAnchor)
         ])
-        let text = label("Ваш прогноз начинается с города", style: .title2)
+        let text = label(L10n.tr("Ваш прогноз начинается с города"), style: .title2)
         text.textAlignment = .center
-        let note = label("Нажмите «+» и добавьте город. Геопозиция для этого не нужна.", style: .body, color: .secondaryLabel)
+        let note = label(L10n.tr("Нажмите «+» и добавьте город. Геопозиция для этого не нужна."), style: .body, color: .secondaryLabel)
         note.textAlignment = .center
-        let button = actionButton("+  Добавить город", id: "empty-add-city") { [weak self] in self?.promptCity() }
+        let button = actionButton(L10n.tr("+  Добавить город"), id: "empty-add-city") { [weak self] in self?.promptCity() }
         let column = stack([text, note, button], spacing: 22)
         column.translatesAutoresizingMaskIntoConstraints = false
         let emptyContent = UIView()
@@ -137,7 +137,7 @@ final class WeatherRootViewController: UIViewController, UIPageViewControllerDat
         dots.numberOfPages = cities.count
         index = min(index, max(0, pages.count - 1))
         if !pages.isEmpty { showPage(index) }
-        else { pager.setViewControllers([UIViewController()], direction: .forward, animated: false); title = "Погода"; pageLabel.text = "Нет сохранённых городов" }
+        else { pager.setViewControllers([UIViewController()], direction: .forward, animated: false); title = L10n.tr("Погода"); pageLabel.text = L10n.tr("Нет сохранённых городов") }
     }
     private func showPage(_ newIndex: Int) {
         guard pages.indices.contains(newIndex) else { return }
@@ -151,20 +151,20 @@ final class WeatherRootViewController: UIViewController, UIPageViewControllerDat
     private func updateTitle() {
         title = cities[index].name
         dots.currentPage = index
-        pageLabel.text = "Город \(index + 1) из \(cities.count)"
+        pageLabel.text = L10n.format("Город %@ из %@", String(index + 1), String(cities.count))
         defaults.set(cities[index].id, forKey: "selectedCity")
     }
     @objc private func selectDot() { showPage(dots.currentPage) }
     private func promptCity() {
         guard !busy else { return }
-        let alert = UIAlertController(title: "Добавить город", message: "Введите название. Можно уточнить страну через запятую.", preferredStyle: .alert)
+        let alert = UIAlertController(title: L10n.tr("Добавить город"), message: L10n.tr("Введите название. Можно уточнить страну через запятую."), preferredStyle: .alert)
         alert.addTextField { field in
-            field.placeholder = "Например, Москва"
+            field.placeholder = L10n.tr("Например, Москва")
             field.autocapitalizationType = .words
             field.accessibilityIdentifier = "city-query"
         }
-        alert.addAction(UIAlertAction(title: "Отмена", style: .cancel))
-        alert.addAction(UIAlertAction(title: "Найти", style: .default) { [weak self, weak alert] _ in
+        alert.addAction(UIAlertAction(title: L10n.tr("Отмена"), style: .cancel))
+        alert.addAction(UIAlertAction(title: L10n.tr("Найти"), style: .default) { [weak self, weak alert] _ in
             self?.search(alert?.textFields?.first?.text ?? "")
         })
         present(alert, animated: true)
@@ -185,21 +185,21 @@ final class WeatherRootViewController: UIViewController, UIPageViewControllerDat
         }
     }
     private func choose(_ cities: [City]) {
-        let alert = UIAlertController(title: "Выберите город", message: "Найдено несколько совпадений", preferredStyle: .actionSheet)
+        let alert = UIAlertController(title: L10n.tr("Выберите город"), message: L10n.tr("Найдено несколько совпадений"), preferredStyle: .actionSheet)
         for city in cities {
             alert.addAction(UIAlertAction(title: "\(city.name) · \(city.subtitle)", style: .default) { [weak self] _ in
                 guard let self else { return }
                 Task { do { try await self.add(city) } catch { self.showError(error.localizedDescription) } }
             })
         }
-        alert.addAction(UIAlertAction(title: "Отмена", style: .cancel))
+        alert.addAction(UIAlertAction(title: L10n.tr("Отмена"), style: .cancel))
         alert.popoverPresentationController?.barButtonItem = addButton
         present(alert, animated: true)
     }
     private func add(_ city: City) async throws {
         if let existing = cities.firstIndex(where: { $0.matches(city) }) {
             showPage(existing)
-            showError("Этот город уже добавлен.")
+            showError(L10n.tr("Этот город уже добавлен."))
             return
         }
         let updated = cities + [city]
@@ -214,15 +214,15 @@ final class WeatherRootViewController: UIViewController, UIPageViewControllerDat
         Task {
             defer { setBusy(false) }
             do { try await add(location.locate()) }
-            catch { showError("Не удалось определить местоположение. Добавьте город кнопкой «+» или разрешите геопозицию в настройках iOS.\n\(error.localizedDescription)") }
+            catch { showError(L10n.format("Не удалось определить местоположение. Добавьте город кнопкой «+» или разрешите геопозицию в настройках iOS.\n%@", error.localizedDescription)) }
         }
     }
     private func setBusy(_ busy: Bool) {
         self.busy = busy
         addButton.isEnabled = !busy
-        if busy { pageLabel.text = "Поиск местоположения…" }
+        if busy { pageLabel.text = L10n.tr("Поиск местоположения…") }
         else if !cities.isEmpty { updateTitle() }
-        else { pageLabel.text = "Нет сохранённых городов" }
+        else { pageLabel.text = L10n.tr("Нет сохранённых городов") }
     }
     private func showSettings() {
         let settings = SettingsViewController(defaults: defaults)
@@ -248,8 +248,8 @@ final class WeatherRootViewController: UIViewController, UIPageViewControllerDat
         navigationController?.pushViewController(ReadableContainerViewController(list), animated: true)
     }
     private func showError(_ message: String) {
-        let alert = UIAlertController(title: "Погода", message: message, preferredStyle: .alert)
-        alert.addAction(UIAlertAction(title: "Понятно", style: .default))
+        let alert = UIAlertController(title: L10n.tr("Погода"), message: message, preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: L10n.tr("Понятно"), style: .default))
         present(alert, animated: true)
     }
     func pageViewController(_ pageViewController: UIPageViewController, viewControllerBefore viewController: UIViewController) -> UIViewController? {

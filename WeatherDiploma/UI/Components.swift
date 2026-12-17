@@ -100,8 +100,8 @@ final class DailyCell: UITableViewCell {
     }
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
     func configure(_ day: DayWeather, zone: String, settings: WeatherSettings, index: Int) {
-        dayLabel.text = WeatherFormat.date(day.time, zone: zone, format: "EEE, dd.MM")
-        probability.text = "Осадки \(WeatherFormat.number(day.probability, suffix: "%"))"
+        dayLabel.text = WeatherFormat.date(day.time, zone: zone, format: L10n.tr("EEE, dd.MM"))
+        probability.text = L10n.format("Осадки %@", WeatherFormat.number(day.probability, suffix: "%"))
         icon.image = UIImage(systemName: WeatherCode.symbol(day.code))
         condition.text = WeatherCode.description(day.code)
         temperature.text = "\(settings.temperature(day.low)) … \(settings.temperature(day.high))"
@@ -174,7 +174,7 @@ final class HourStrip: UIView, UICollectionViewDataSource, UICollectionViewDeleg
         cell.probability.textColor = selected ? .white : .secondaryLabel
         cell.icon.tintColor = selected ? .systemYellow : Palette.accent
         cell.isAccessibilityElement = true
-        cell.accessibilityLabel = "\(settings.time(hour.time, zone: zone)), \(WeatherCode.description(hour.code)), \(settings.temperature(hour.temperature)), вероятность осадков \(WeatherFormat.number(hour.probability, suffix: "%"))"
+        cell.accessibilityLabel = L10n.format("%@, %@, %@, вероятность осадков %@", settings.time(hour.time, zone: zone), WeatherCode.description(hour.code), settings.temperature(hour.temperature), WeatherFormat.number(hour.probability, suffix: "%"))
         cell.accessibilityTraits = selected ? [.button, .selected] : [.button]
         cell.accessibilityIdentifier = "hour-\(indexPath.item)"
         return cell

@@ -29,7 +29,7 @@ final class WeatherDiplomaUITests: XCTestCase {
     }
     private func launch(_ namespace: String, reset: Bool = true, offline: Bool = false) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["--ui-testing", "--fixture-network"]
+        app.launchArguments = ["--ui-testing", "--fixture-network", "-AppleLanguages", "(ru)", "-AppleLocale", "ru_RU"]
         if reset { app.launchArguments.append("--reset-test-state") }
         if offline { app.launchArguments.append("--offline") }
         app.launchEnvironment["WEATHER_TEST_NAMESPACE"] = namespace
@@ -58,6 +58,30 @@ final class WeatherDiplomaUITests: XCTestCase {
         match.tap()
         XCTAssertTrue(app.staticTexts["current-temperature"].waitForExistence(timeout: 10))
     }
+    func testEnglishLocalizationShowsTranslatedInterface() {
+        let app = XCUIApplication()
+        app.launchArguments = [
+            "--ui-testing", "--fixture-network", "--reset-test-state",
+            "-AppleLanguages", "(en)", "-AppleLocale", "en_US"
+        ]
+        app.launchEnvironment["WEATHER_TEST_NAMESPACE"] = "english-localization"
+        app.launch()
+
+        XCTAssertTrue(app.buttons["onboarding-skip"].waitForExistence(timeout: 10))
+        let title = app.staticTexts.matching(
+            NSPredicate(format: "label CONTAINS %@", "Weather wherever")
+        ).firstMatch
+        XCTAssertTrue(title.exists, "Onboarding title must use English localization")
+
+        app.buttons["onboarding-skip"].tap()
+        let addCity = app.buttons["empty-add-city"]
+        XCTAssertTrue(addCity.waitForExistence(timeout: 10))
+        XCTAssertTrue(addCity.label.contains("Add city"))
+        app.buttons["open-settings"].tap()
+        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["apply-settings"].exists)
+    }
+
     func testCitiesForecastDetailsSettingsAndOfflineRelaunch() {
         let app = launch("journey")
         screenshot("01-onboarding")
@@ -168,7 +192,7 @@ final class WeatherDiplomaUITests: XCTestCase {
     }
     func testAdaptiveLandscapeAndLargeText() {
         let app = XCUIApplication()
-        app.launchArguments = ["--ui-testing", "--fixture-network", "--reset-test-state",
+        app.launchArguments = ["--ui-testing", "--fixture-network", "--reset-test-state", "-AppleLanguages", "(ru)", "-AppleLocale", "ru_RU",
                                "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
         app.launchEnvironment["WEATHER_TEST_NAMESPACE"] = "adaptive"
         app.launch()
@@ -205,7 +229,7 @@ final class WeatherDiplomaUITests: XCTestCase {
     func testLargeTextDetailsAndSettings() {
         continueAfterFailure = false
         let app = XCUIApplication()
-        app.launchArguments = ["--ui-testing", "--fixture-network", "--reset-test-state",
+        app.launchArguments = ["--ui-testing", "--fixture-network", "--reset-test-state", "-AppleLanguages", "(ru)", "-AppleLocale", "ru_RU",
                                "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
         app.launchEnvironment["WEATHER_TEST_NAMESPACE"] = "adaptive-details"
         XCUIDevice.shared.orientation = .portrait
@@ -248,7 +272,7 @@ final class WeatherDiplomaUITests: XCTestCase {
     func testLargeTextEmptyLandscape() {
         continueAfterFailure = false
         let app = XCUIApplication()
-        app.launchArguments = ["--ui-testing", "--fixture-network", "--reset-test-state",
+        app.launchArguments = ["--ui-testing", "--fixture-network", "--reset-test-state", "-AppleLanguages", "(ru)", "-AppleLocale", "ru_RU",
                                "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
         app.launchEnvironment["WEATHER_TEST_NAMESPACE"] = "adaptive-empty"
         XCUIDevice.shared.orientation = .portrait

@@ -7,7 +7,7 @@ final class WeatherViewController: UITableViewController {
     private var forecast: Forecast?
     private var refreshTask: Task<Void, Never>?
     private var requestID = UUID()
-    private var state = "Загрузка сохранённых данных…"
+    private var state = L10n.tr("Загрузка сохранённых данных…")
     private var pendingHeader: UIView?
     private var settings: WeatherSettings { .load(defaults) }
     var openHours: ((City, Forecast, Int) -> Void)?
@@ -53,24 +53,24 @@ final class WeatherViewController: UITableViewController {
                 if self.forecast == nil, let cached = try await self.repository.cached(for: self.city) {
                     try Task.checkCancellation()
                     self.forecast = cached
-                    self.state = "Кэш · обновляем из сети…"
+                    self.state = L10n.tr("Кэш · обновляем из сети…")
                     self.render()
                 }
                 try Task.checkCancellation()
-                self.state = self.forecast == nil ? "Получаем прогноз…" : "Кэш · обновляем из сети…"
+                self.state = self.forecast == nil ? L10n.tr("Получаем прогноз…") : L10n.tr("Кэш · обновляем из сети…")
                 self.render()
                 let fresh = try await self.repository.refresh(for: self.city)
                 try Task.checkCancellation()
                 self.forecast = fresh
-                self.state = "Обновлено \(self.settings.time(fresh.fetchedAt, zone: fresh.timezone))"
+                self.state = L10n.format("Обновлено %@", self.settings.time(fresh.fetchedAt, zone: fresh.timezone))
                 self.render()
             } catch is CancellationError { }
             catch let error as URLError where error.code == .cancelled { }
             catch {
                 guard self.requestID == requestID, !Task.isCancelled else { return }
                 self.state = self.forecast == nil
-                    ? "Не удалось загрузить прогноз. \(WeatherError.message(for: error))"
-                    : "Сохранённый прогноз · \(WeatherError.message(for: error))"
+                    ? L10n.format("Не удалось загрузить прогноз. %@", WeatherError.message(for: error))
+                    : L10n.format("Сохранённый прогноз · %@", WeatherError.message(for: error))
                 self.render()
             }
         }
@@ -89,11 +89,11 @@ final class WeatherViewController: UITableViewController {
         let column = stack([metadata], spacing: 8)
         if let forecast {
             if forecast.isStale {
-                column.addArrangedSubview(label("Данные устарели · \(WeatherFormat.date(forecast.fetchedAt, zone: forecast.timezone, format: "dd.MM HH:mm"))", style: .caption1, color: .systemOrange))
+                column.addArrangedSubview(label(L10n.format("Данные устарели · %@", WeatherFormat.date(forecast.fetchedAt, zone: forecast.timezone, format: L10n.tr("dd.MM HH:mm"))), style: .caption1, color: .systemOrange))
             }
             column.addArrangedSubview(hero(forecast))
             let details = UIButton(type: .system)
-            details.setTitle("Подробнее на 24 часа →", for: .normal)
+            details.setTitle(L10n.tr("Подробнее на 24 часа →"), for: .normal)
             details.titleLabel?.font = .preferredFont(forTextStyle: .headline)
             details.titleLabel?.adjustsFontForContentSizeCategory = true
             details.accessibilityIdentifier = "open-hours"
@@ -110,21 +110,21 @@ final class WeatherViewController: UITableViewController {
             }
             column.addArrangedSubview(strip)
             let more = UIButton(type: .system)
-            more.setTitle("25 дней ⓘ", for: .normal)
+            more.setTitle(L10n.tr("25 дней ⓘ"), for: .normal)
             more.accessibilityIdentifier = "forecast-25"
             more.heightAnchor.constraint(greaterThanOrEqualToConstant: 44).isActive = true
             more.addAction(UIAction { [weak self] _ in
-                let alert = UIAlertController(title: "Доступно 7 дней", message: "Open-Meteo предоставляет прогноз максимум на 16 дней. Надёжный 25-дневный прогноз недоступен; приложение показывает только реальные данные на 7 дней.", preferredStyle: .alert)
-                alert.addAction(UIAlertAction(title: "Понятно", style: .default))
+                let alert = UIAlertController(title: L10n.tr("Доступно 7 дней"), message: L10n.tr("Open-Meteo предоставляет прогноз максимум на 16 дней. Надёжный 25-дневный прогноз недоступен; приложение показывает только реальные данные на 7 дней."), preferredStyle: .alert)
+                alert.addAction(UIAlertAction(title: L10n.tr("Понятно"), style: .default))
                 self?.present(alert, animated: true)
             }, for: .touchUpInside)
-            let heading = stack([label("Ежедневный прогноз", style: .headline), more],
+            let heading = stack([label(L10n.tr("Ежедневный прогноз"), style: .headline), more],
                                 axis: traitCollection.preferredContentSizeCategory.isAccessibilityCategory ? .vertical : .horizontal)
             heading.distribution = .fill
             more.setContentHuggingPriority(.required, for: .horizontal)
             column.addArrangedSubview(heading)
         } else {
-            column.addArrangedSubview(actionButton("Повторить загрузку", id: "retry-weather") { [weak self] in self?.start() })
+            column.addArrangedSubview(actionButton(L10n.tr("Повторить загрузку"), id: "retry-weather") { [weak self] in self?.start() })
         }
         let container = UIView()
         column.pin(in: container, inset: 12)
@@ -152,10 +152,10 @@ final class WeatherViewController: UITableViewController {
         temperature.font = UIFontMetrics(forTextStyle: .largeTitle).scaledFont(for: .systemFont(ofSize: 42, weight: .medium))
         temperature.accessibilityIdentifier = "current-temperature"
         let condition = label(WeatherCode.description(current.code), style: .headline, color: .white)
-        let feels = label("По ощущению \(settings.temperature(current.feelsLike))", style: .caption1, color: .white)
-        let now = label("\(WeatherFormat.date(Date(), zone: forecast.timezone, format: "EEE, d MMMM")) · \(settings.time(Date(), zone: forecast.timezone))", style: .footnote, color: .white)
-        let metrics = label("💧 \(WeatherFormat.number(current.humidity, suffix: "%")) · \(WeatherFormat.rain(current.precipitation)) · Ветер \(settings.wind(current.wind))", style: .footnote, color: .white)
-        metrics.accessibilityLabel = "Влажность \(WeatherFormat.number(current.humidity, suffix: "%")), осадки \(WeatherFormat.rain(current.precipitation)), ветер \(settings.wind(current.wind))"
+        let feels = label(L10n.format("По ощущению %@", settings.temperature(current.feelsLike)), style: .caption1, color: .white)
+        let now = label("\(WeatherFormat.date(Date(), zone: forecast.timezone, format: L10n.tr("EEE, d MMMM"))) · \(settings.time(Date(), zone: forecast.timezone))", style: .footnote, color: .white)
+        let metrics = label(L10n.format("💧 %@ · %@ · Ветер %@", WeatherFormat.number(current.humidity, suffix: "%"), WeatherFormat.rain(current.precipitation), settings.wind(current.wind)), style: .footnote, color: .white)
+        metrics.accessibilityLabel = L10n.format("Влажность %@, осадки %@, ветер %@", WeatherFormat.number(current.humidity, suffix: "%"), WeatherFormat.rain(current.precipitation), settings.wind(current.wind))
         let temperatureRow = stack([UIView(), icon, temperature, UIView()], axis: .horizontal, spacing: 8)
         temperatureRow.alignment = .center
         temperatureRow.arrangedSubviews.first!.widthAnchor.constraint(equalTo: temperatureRow.arrangedSubviews.last!.widthAnchor).isActive = true
@@ -166,7 +166,7 @@ final class WeatherViewController: UITableViewController {
             let range = label("\(settings.temperature(day.low)) / \(settings.temperature(day.high))", style: .footnote, color: .white)
             range.textAlignment = .center
             column.insertArrangedSubview(range, at: 0)
-            column.addArrangedSubview(label("☀︎ ↑ \(sunrise)   ↓ \(sunset) · Световой день \(WeatherFormat.duration(day.daylight))", style: .caption1, color: .white))
+            column.addArrangedSubview(label(L10n.format("☀︎ ↑ %@   ↓ %@ · Световой день %@", sunrise, sunset, WeatherFormat.duration(day.daylight)), style: .caption1, color: .white))
         }
         column.arrangedSubviews.compactMap { $0 as? UILabel }.forEach { $0.textAlignment = .center }
         column.pin(in: card, inset: 16)
@@ -195,7 +195,7 @@ final class WeatherViewController: UITableViewController {
     }
     private func attribution() -> UIView {
         let button = UIButton(type: .system)
-        button.setTitle("Данные: Open-Meteo · CC BY 4.0 · GeoNames", for: .normal)
+        button.setTitle(L10n.tr("Данные: Open-Meteo · CC BY 4.0 · GeoNames"), for: .normal)
         button.titleLabel?.font = .preferredFont(forTextStyle: .caption2)
         button.titleLabel?.adjustsFontForContentSizeCategory = true
         button.titleLabel?.numberOfLines = 0

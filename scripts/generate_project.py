@@ -34,6 +34,22 @@ for name, folder, kind in [('WeatherDiploma','WeatherDiploma','application'),('W
             ref=add(rel,'PBXFileReference',lastKnownFileType=ft,path=rel,sourceTree='SOURCE_ROOT')
             files.append(ref)
             resources.append(add(rel+'-build','PBXBuildFile',fileRef=ref))
+        # Localized resources are variant groups: Xcode compiles ru/en .lproj files
+        # into the app bundle, rather than copying the folders as raw assets.
+        for filename, filetype in [
+            ('Localizable.strings', 'text.plist.strings'),
+            ('Localizable.stringsdict', 'text.plist.stringsdict'),
+            ('InfoPlist.strings', 'text.plist.strings')
+        ]:
+            localized = []
+            for language in ['ru', 'en']:
+                rel = f'WeatherDiploma/Resources/{language}.lproj/{filename}'
+                localized.append(add(rel, 'PBXFileReference', lastKnownFileType=filetype,
+                                     name=language, path=rel, sourceTree='SOURCE_ROOT'))
+            group = add('localized-'+filename, 'PBXVariantGroup',
+                        children=localized, name=filename, sourceTree='<group>')
+            files.append(group)
+            resources.append(add('localized-'+filename+'-build', 'PBXBuildFile', fileRef=group))
         child=add('model-version','PBXFileReference',lastKnownFileType='wrapper.xcdatamodel',path='WeatherModel.xcdatamodel',sourceTree='<group>')
         model=add('model','XCVersionGroup',children=[child],currentVersion=child,path='WeatherDiploma/Resources/WeatherModel.xcdatamodeld',sourceTree='SOURCE_ROOT',versionGroupType='wrapper.xcdatamodel')
         files.append(model)
