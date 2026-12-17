@@ -1,0 +1,49 @@
+name: iOS localization validation
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [feature/iosadv-localization]
+  workflow_dispatch:
+
+jobs:
+  localization:
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Xcode version and available simulators
+        run: |
+          xcodebuild -version
+          xcrun simctl list devices available
+      - name: Validate translation keys and plurals
+        run: python3 scripts/check_localizations.py
+      - name: Validate localization plists
+        run: |
+          set -euo pipefail
+          for lang in ru en; do
+            for resource in Localizable.strings Localizable.stringsdict InfoPlist.strings; do
+              plutil -lint "WeatherDiploma/Resources/$lang.lproj/$resource"
+            done
+          done
+          plutil -lint WeatherDiploma.xcodeproj/project.pbxproj
+      - name: Build iOS application
+        run: |
+          xcodebuild -project WeatherDiploma.xcodeproj -scheme WeatherDiploma -configuration Debug -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
+      - name: Build and execute tests on iOS Simulator
+        run: |
+          set -euo pipefail
+          DEVICE_ID="$(xcrun simctl list devices available | sed -nE 's/.*iPhone.*\\(([0-9A-F-]{36})\\).*/\\1/p' | head -n 1)"
+          if [ -z "$DEVICE_ID" ]; then
+            echo "::error::No available iPhone Simulator. Tests cannot be considered passed."
+            exit 1
+          fi
+          xcodebuild -project WeatherDiploma.xcodeproj -scheme WeatherDiploma -configuration Debug -destination "platform=iOS Simulator,id=$DEVICE_ID" -resultBundlePath "$RUNNER_TEMP/LocalizationTests.xcresult" CODE_SIGNING_ALLOWED=NO test
+      - name: Upload test results on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: localization-xcresult
+          path: ${{ runner.temp }}/LocalizationTests.xcresult
+          if-no-files-found: ignore
