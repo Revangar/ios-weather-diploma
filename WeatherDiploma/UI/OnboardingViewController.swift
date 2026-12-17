@@ -19,12 +19,12 @@ final class OnboardingViewController: UIViewController {
         icon.tintColor = .systemYellow
         icon.contentMode = .scaleAspectFit
         icon.heightAnchor.constraint(equalToConstant: 190).isActive = true
-        let title = label("Погода там,\nгде вы", style: .largeTitle, color: .white)
-        let text = label("Разрешите доступ к геопозиции, чтобы увидеть прогноз рядом с вами. Координаты передаются Open-Meteo только для получения погоды.", color: .white)
-        let note = label("Можно обойтись без геопозиции и добавить любой город вручную. Разрешение меняется в настройках iOS.", style: .subheadline, color: .white)
-        let allow = actionButton("Использовать местоположение", id: "onboarding-location") { [weak self] in self?.onFinish?(true) }
+        let title = label(L10n.tr("Погода там,\nгде вы"), style: .largeTitle, color: .white)
+        let text = label(L10n.tr("Разрешите доступ к геопозиции, чтобы увидеть прогноз рядом с вами. Координаты передаются Open-Meteo только для получения погоды."), color: .white)
+        let note = label(L10n.tr("Можно обойтись без геопозиции и добавить любой город вручную. Разрешение меняется в настройках iOS."), style: .subheadline, color: .white)
+        let allow = actionButton(L10n.tr("Использовать местоположение"), id: "onboarding-location") { [weak self] in self?.onFinish?(true) }
         let skip = UIButton(type: .system)
-        skip.setTitle("Добавлю город вручную", for: .normal)
+        skip.setTitle(L10n.tr("Добавлю город вручную"), for: .normal)
         skip.setTitleColor(.white, for: .normal)
         skip.titleLabel?.font = .preferredFont(forTextStyle: .headline)
         skip.titleLabel?.numberOfLines = 0

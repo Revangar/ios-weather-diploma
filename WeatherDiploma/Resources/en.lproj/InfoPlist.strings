@@ -1,0 +1,2 @@
+"CFBundleDisplayName" = "Weather";
+"NSLocationWhenInUseUsageDescription" = "Weather uses your approximate location to show the forecast near you. You can add cities manually without location access.";

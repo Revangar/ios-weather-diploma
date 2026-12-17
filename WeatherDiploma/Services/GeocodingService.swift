@@ -8,7 +8,7 @@ struct GeocodingService: Sendable {
         guard query.count >= 2 else { throw WeatherError.invalidQuery }
         var components = URLComponents(string: "https://geocoding-api.open-meteo.com/v1/search")!
         components.queryItems = [.init(name: "name", value: query), .init(name: "count", value: "10"),
-                                 .init(name: "language", value: "ru"), .init(name: "format", value: "json")]
+                                 .init(name: "language", value: Bundle.main.preferredLocalizations.first == "en" ? "en" : "ru"), .init(name: "format", value: "json")]
         let data = try await HTTPClient.data(from: components.url!, session: session)
         let cities = try await Task.detached {
             let decoder = JSONDecoder()

@@ -160,7 +160,8 @@ final class WeatherDiplomaTests: XCTestCase {
         settings.save(defaults)
         XCTAssertEqual(WeatherSettings.load(defaults), settings)
         XCTAssertEqual(settings.temperature(0), "32°F")
-        XCTAssertEqual(WeatherFormat.duration(36061), "10 ч 1 мин")
+        XCTAssertEqual(WeatherFormat.duration(36061),
+                       Bundle.main.preferredLocalizations.first == "en" ? "10 h 1 min" : "10 ч 1 мин")
         let same = City(id: "geo", name: "Current", country: "", region: "", latitude: 55.751, longitude: 37.621, timezone: "Europe/Moscow")
         XCTAssertTrue(moscow.matches(same))
     }
@@ -229,6 +230,36 @@ final class WeatherDiplomaTests: XCTestCase {
         XCTAssertNil(cached, "A late network response must not recreate deleted forecast records")
         XCTAssertTrue(cities.isEmpty)
     }
+    func testEnglishAndRussianLocalizationsAndPluralForms() throws {
+        let english = try XCTUnwrap(Bundle.main.path(forResource: "en", ofType: "lproj"))
+        let russian = try XCTUnwrap(Bundle.main.path(forResource: "ru", ofType: "lproj"))
+        let enBundle = try XCTUnwrap(Bundle(path: english))
+        let ruBundle = try XCTUnwrap(Bundle(path: russian))
+
+        XCTAssertEqual(
+            enBundle.localizedString(forKey: "Погода", value: nil, table: "Localizable"),
+            "Weather"
+        )
+        XCTAssertEqual(
+            ruBundle.localizedString(forKey: "Погода", value: nil, table: "Localizable"),
+            "Погода"
+        )
+
+        let englishPlural = try XCTUnwrap(
+            enBundle.path(forResource: "Localizable", ofType: "stringsdict")
+        )
+        let russianPlural = try XCTUnwrap(
+            ruBundle.path(forResource: "Localizable", ofType: "stringsdict")
+        )
+        XCTAssertTrue(FileManager.default.fileExists(atPath: englishPlural))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: russianPlural))
+
+        let englishSelected = Bundle.main.preferredLocalizations.first == "en"
+        XCTAssertEqual(L10n.cityCount(1), englishSelected ? "1 city" : "1 город")
+        XCTAssertEqual(L10n.cityCount(2), englishSelected ? "2 cities" : "2 города")
+        XCTAssertEqual(L10n.cityCount(5), englishSelected ? "5 cities" : "5 городов")
+    }
+
     func testForecastNavigationControllersAreReleased() async throws {
         let value = try forecast()
         weak var weakDetail: ForecastDetailViewController?

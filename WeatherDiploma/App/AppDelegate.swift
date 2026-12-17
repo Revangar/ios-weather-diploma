@@ -41,6 +41,7 @@ final class AppCoordinator {
         window.makeKeyAndVisible()
     }
     private func openStore(_ loading: UIViewController, spinner: UIActivityIndicatorView) {
+        let retry = { [weak self] in self?.start() }
         Task {
             do {
                 var defaults = UserDefaults.standard
@@ -70,8 +71,8 @@ final class AppCoordinator {
                 window.rootViewController = navigation
             } catch {
                 spinner.stopAnimating()
-                let alert = UIAlertController(title: "Хранилище недоступно", message: error.localizedDescription, preferredStyle: .alert)
-                alert.addAction(UIAlertAction(title: "Повторить", style: .default) { [weak self] _ in self?.start() })
+                let alert = UIAlertController(title: L10n.tr("Хранилище недоступно"), message: error.localizedDescription, preferredStyle: .alert)
+                alert.addAction(UIAlertAction(title: L10n.tr("Повторить"), style: .default) { _ in retry() })
                 loading.present(alert, animated: true)
             }
         }

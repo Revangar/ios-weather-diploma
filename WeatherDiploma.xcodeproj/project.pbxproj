@@ -205,6 +205,98 @@
 			"isa" = "PBXBuildFile";
 			"fileRef" = "1D06A0D76F000E6EDD18DE49";
 		};
+
+		"A11A00000000000000000101" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "WeatherDiploma/Domain/L10n.swift";
+			"sourceTree" = "SOURCE_ROOT";
+		};
+		"A11A00000000000000000102" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "A11A00000000000000000101";
+		};
+		"A11A00000000000000000111" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "text.plist.strings";
+			"name" = "ru";
+			"path" = "WeatherDiploma/Resources/ru.lproj/Localizable.strings";
+			"sourceTree" = "SOURCE_ROOT";
+		};
+		"A11A00000000000000000112" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "text.plist.strings";
+			"name" = "en";
+			"path" = "WeatherDiploma/Resources/en.lproj/Localizable.strings";
+			"sourceTree" = "SOURCE_ROOT";
+		};
+		"A11A00000000000000000110" = {
+			"isa" = "PBXVariantGroup";
+			"children" = (
+				"A11A00000000000000000111",
+				"A11A00000000000000000112",
+			);
+			"name" = "Localizable.strings";
+			"sourceTree" = "<group>";
+		};
+		"A11A00000000000000000113" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "A11A00000000000000000110";
+		};
+		"A11A00000000000000000121" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "text.plist.stringsdict";
+			"name" = "ru";
+			"path" = "WeatherDiploma/Resources/ru.lproj/Localizable.stringsdict";
+			"sourceTree" = "SOURCE_ROOT";
+		};
+		"A11A00000000000000000122" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "text.plist.stringsdict";
+			"name" = "en";
+			"path" = "WeatherDiploma/Resources/en.lproj/Localizable.stringsdict";
+			"sourceTree" = "SOURCE_ROOT";
+		};
+		"A11A00000000000000000120" = {
+			"isa" = "PBXVariantGroup";
+			"children" = (
+				"A11A00000000000000000121",
+				"A11A00000000000000000122",
+			);
+			"name" = "Localizable.stringsdict";
+			"sourceTree" = "<group>";
+		};
+		"A11A00000000000000000123" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "A11A00000000000000000120";
+		};
+		"A11A00000000000000000131" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "text.plist.strings";
+			"name" = "ru";
+			"path" = "WeatherDiploma/Resources/ru.lproj/InfoPlist.strings";
+			"sourceTree" = "SOURCE_ROOT";
+		};
+		"A11A00000000000000000132" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "text.plist.strings";
+			"name" = "en";
+			"path" = "WeatherDiploma/Resources/en.lproj/InfoPlist.strings";
+			"sourceTree" = "SOURCE_ROOT";
+		};
+		"A11A00000000000000000130" = {
+			"isa" = "PBXVariantGroup";
+			"children" = (
+				"A11A00000000000000000131",
+				"A11A00000000000000000132",
+			);
+			"name" = "InfoPlist.strings";
+			"sourceTree" = "<group>";
+		};
+		"A11A00000000000000000133" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "A11A00000000000000000130";
+		};
 		"7B56E1B793A835D077DDE5BA" = {
 			"isa" = "PBXSourcesBuildPhase";
 			"buildActionMask" = "2147483647";
@@ -224,6 +316,7 @@
 				"3EAD026B2757DE70D2DDF379",
 				"D3A23D28DF15178B38199C06",
 				"A5256C40A989FEF9E8043A75",
+				"A11A00000000000000000102",
 			);
 			"runOnlyForDeploymentPostprocessing" = "0";
 		};
@@ -235,6 +328,9 @@
 				"7CBC6DA67761238E8A5827AB",
 				"11B50526793A1C713479A35D",
 				"31E13AAD07CB2C9F82FC5E77",
+				"A11A00000000000000000113",
+				"A11A00000000000000000123",
+				"A11A00000000000000000133",
 			);
 			"runOnlyForDeploymentPostprocessing" = "0";
 		};
@@ -599,6 +695,10 @@
 				"2251107B0166F5CA0A77F9AA",
 				"AC386D29263DF93B8E7B3CEC",
 				"293F6612602E16EA171F2B11",
+				"A11A00000000000000000101",
+				"A11A00000000000000000110",
+				"A11A00000000000000000120",
+				"A11A00000000000000000130",
 				"DE41CDAE9896B0F689800277",
 				"294ACE05F658E46EDDFABF1C",
 				"54047963404B8BA7441D0932",

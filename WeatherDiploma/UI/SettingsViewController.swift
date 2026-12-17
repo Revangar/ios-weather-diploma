@@ -11,7 +11,7 @@ final class SettingsViewController: UITableViewController {
         self.defaults = defaults
         settings = .load(defaults)
         super.init(style: .insetGrouped)
-        title = "Настройки"
+        title = L10n.tr("Настройки")
     }
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
     override func viewDidLoad() {
@@ -28,7 +28,7 @@ final class SettingsViewController: UITableViewController {
         appearance.titleTextAttributes = [.foregroundColor: UIColor.white]
         navigationItem.standardAppearance = appearance
         navigationItem.scrollEdgeAppearance = appearance
-        navigationItem.rightBarButtonItem = UIBarButtonItem(customView: actionButton("Установить", id: "apply-settings") { [weak self] in
+        navigationItem.rightBarButtonItem = UIBarButtonItem(customView: actionButton(L10n.tr("Установить"), id: "apply-settings") { [weak self] in
             guard let self else { return }
             self.settings.save(self.defaults)
             self.onSave?()
@@ -38,12 +38,12 @@ final class SettingsViewController: UITableViewController {
     override func numberOfSections(in tableView: UITableView) -> Int { 3 }
     override func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int { [4, 2, 2][section] }
     override func tableView(_ tableView: UITableView, titleForHeaderInSection section: Int) -> String? {
-        ["Единицы и время", "Города", "Об источниках"][section]
+        [L10n.tr("Единицы и время"), L10n.tr("Города"), L10n.tr("Об источниках")][section]
     }
     override func tableView(_ tableView: UITableView, titleForFooterInSection section: Int) -> String? {
         switch section {
-        case 0: "Уведомление — ежедневное напоминание в 08:00 по времени устройства. Прогноз в фоне не загружается. Единицы и формат времени применяются кнопкой «Установить»."
-        case 2: "Учебное некоммерческое приложение. Геопозиция передаётся погодному сервису только при вашем запросе. Города и полный прогноз хранятся локально. Режим на 25 дней недоступен."
+        case 0: L10n.tr("Уведомление — ежедневное напоминание в 08:00 по времени устройства. Прогноз в фоне не загружается. Единицы и формат времени применяются кнопкой «Установить».")
+        case 2: L10n.tr("Учебное некоммерческое приложение. Геопозиция передаётся погодному сервису только при вашем запросе. Города и полный прогноз хранятся локально. Режим на 25 дней недоступен.")
         default: nil
         }
     }
@@ -61,9 +61,9 @@ final class SettingsViewController: UITableViewController {
         var config = cell.defaultContentConfiguration()
         config.textProperties.numberOfLines = 0
         if indexPath.section == 0 {
-            config.text = ["Температура", "Скорость ветра", "Формат времени", "Напоминание"][indexPath.row]
+            config.text = [L10n.tr("Температура"), L10n.tr("Скорость ветра"), L10n.tr("Формат времени"), L10n.tr("Напоминание")][indexPath.row]
             if indexPath.row < 3 {
-                let controls = [["°C", "°F"], ["м/с", "миль/ч"], ["24", "12"]]
+                let controls = [["°C", "°F"], [L10n.tr("м/с"), L10n.tr("миль/ч")], ["24", "12"]]
                 let control = UISegmentedControl(items: controls[indexPath.row])
                 control.selectedSegmentIndex = [settings.fahrenheit, settings.miles, settings.twelveHour][indexPath.row] ? 1 : 0
                 control.accessibilityIdentifier = ["setting-temperature", "setting-wind", "setting-time"][indexPath.row]
@@ -88,10 +88,10 @@ final class SettingsViewController: UITableViewController {
                 cell.accessoryView = toggle
             }
         } else if indexPath.section == 1 {
-            config.text = indexPath.row == 0 ? "Мои города" : "Моё местоположение"
+            config.text = indexPath.row == 0 ? L10n.tr("Мои города") : L10n.tr("Моё местоположение")
             cell.accessoryType = .disclosureIndicator
         } else {
-            config.text = indexPath.row == 0 ? "Open-Meteo · CC BY 4.0" : "Геокодинг · GeoNames"
+            config.text = indexPath.row == 0 ? "Open-Meteo · CC BY 4.0" : L10n.tr("Геокодинг · GeoNames")
             cell.accessoryType = .disclosureIndicator
         }
         if traitCollection.preferredContentSizeCategory.isAccessibilityCategory,
@@ -115,12 +115,12 @@ final class SettingsViewController: UITableViewController {
             guard try await center.requestAuthorization(options: [.alert, .sound]) else {
                 toggle.isOn = false
                 defaults.set(false, forKey: "reminder")
-                showError("Разрешите уведомления в настройках iOS.")
+                showError(L10n.tr("Разрешите уведомления в настройках iOS."))
                 return
             }
             let content = UNMutableNotificationContent()
-            content.title = "Погода на сегодня"
-            content.body = "Откройте приложение, чтобы обновить прогноз для ваших городов."
+            content.title = L10n.tr("Погода на сегодня")
+            content.body = L10n.tr("Откройте приложение, чтобы обновить прогноз для ваших городов.")
             content.sound = .default
             let trigger = UNCalendarNotificationTrigger(dateMatching: DateComponents(hour: 8), repeats: true)
             try await center.add(UNNotificationRequest(identifier: "weather-reminder", content: content, trigger: trigger))
@@ -128,8 +128,8 @@ final class SettingsViewController: UITableViewController {
         } catch { toggle.isOn = false; defaults.set(false, forKey: "reminder"); showError(error.localizedDescription) }
     }
     private func showError(_ message: String) {
-        let alert = UIAlertController(title: "Уведомления", message: message, preferredStyle: .alert)
-        alert.addAction(UIAlertAction(title: "Понятно", style: .default))
+        let alert = UIAlertController(title: L10n.tr("Уведомления"), message: message, preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: L10n.tr("Понятно"), style: .default))
         present(alert, animated: true)
     }
     override func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
@@ -173,9 +173,24 @@ final class CitiesViewController: UITableViewController {
     var cities: [City]
     var onDelete: ((Int) async throws -> Void)?
     var onSelect: ((Int) -> Void)?
-    init(cities: [City]) { self.cities = cities; super.init(style: .insetGrouped); title = "Мои города" }
+    init(cities: [City]) { self.cities = cities; super.init(style: .insetGrouped); title = L10n.tr("Мои города") }
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
-    override func viewDidLoad() { super.viewDidLoad(); tableView.register(UITableViewCell.self, forCellReuseIdentifier: "city") }
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        tableView.register(UITableViewCell.self, forCellReuseIdentifier: "city")
+        updateCityCount()
+    }
+
+    private func updateCityCount() {
+        let footer = UILabel(frame: CGRect(x: 0, y: 0, width: tableView.bounds.width, height: 48))
+        footer.font = .preferredFont(forTextStyle: .footnote)
+        footer.adjustsFontForContentSizeCategory = true
+        footer.textAlignment = .center
+        footer.textColor = .secondaryLabel
+        footer.text = L10n.cityCount(cities.count)
+        footer.accessibilityIdentifier = "city-count"
+        tableView.tableFooterView = footer
+    }
     override func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int { cities.count }
     override func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
         let cell = tableView.dequeueReusableCell(withIdentifier: "city", for: indexPath)
@@ -195,9 +210,10 @@ final class CitiesViewController: UITableViewController {
                 try await onDelete?(indexPath.row)
                 cities.remove(at: indexPath.row)
                 tableView.deleteRows(at: [indexPath], with: .automatic)
+                updateCityCount()
             } catch {
-                let alert = UIAlertController(title: "Не удалось удалить город", message: error.localizedDescription, preferredStyle: .alert)
-                alert.addAction(UIAlertAction(title: "Понятно", style: .default))
+                let alert = UIAlertController(title: L10n.tr("Не удалось удалить город"), message: error.localizedDescription, preferredStyle: .alert)
+                alert.addAction(UIAlertAction(title: L10n.tr("Понятно"), style: .default))
                 present(alert, animated: true)
             }
         }

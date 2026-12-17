@@ -33,7 +33,7 @@ final class LiveReviewUITests: XCTestCase {
                           "Opt-in live integration review: use a fresh review-owned Simulator")
         continueAfterFailure = false
         let app = XCUIApplication()
-        app.launchArguments = []
+        app.launchArguments = ["-AppleLanguages", "(ru)", "-AppleLocale", "ru_RU"]
         app.launchEnvironment = [:]
         app.launch()
         XCTAssertTrue(app.buttons["onboarding-location"].waitForExistence(timeout: 15))
@@ -123,7 +123,7 @@ final class LiveReviewUITests: XCTestCase {
         let path = try XCTUnwrap(ProcessInfo.processInfo.environment["WEATHER_REVIEW_NETWORK_DYLIB"])
         continueAfterFailure = false
         let app = XCUIApplication()
-        app.launchArguments = []
+        app.launchArguments = ["-AppleLanguages", "(ru)", "-AppleLocale", "ru_RU"]
         app.launchEnvironment = ["DYLD_INSERT_LIBRARIES": path]
         app.launch()
         let status = app.staticTexts["weather-status"].firstMatch
